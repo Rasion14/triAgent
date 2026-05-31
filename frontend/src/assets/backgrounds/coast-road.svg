@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" role="img" aria-label="Coastal road travel background">
+  <defs>
+    <linearGradient id="sky" x1="0" x2="0" y1="0" y2="1">
+      <stop offset="0" stop-color="#3b82f6"/>
+      <stop offset="0.55" stop-color="#78d5ff"/>
+      <stop offset="1" stop-color="#fff1c7"/>
+    </linearGradient>
+    <linearGradient id="sea" x1="0" x2="1" y1="0" y2="0">
+      <stop offset="0" stop-color="#0ea5e9"/>
+      <stop offset="0.55" stop-color="#22d3ee"/>
+      <stop offset="1" stop-color="#14b8a6"/>
+    </linearGradient>
+    <linearGradient id="road" x1="0" x2="1" y1="0" y2="1">
+      <stop offset="0" stop-color="#263238"/>
+      <stop offset="1" stop-color="#607d8b"/>
+    </linearGradient>
+  </defs>
+  <rect width="1600" height="1000" fill="url(#sky)"/>
+  <path d="M0 470 C250 420 380 520 600 470 C900 405 1030 500 1600 430 L1600 1000 L0 1000 Z" fill="url(#sea)"/>
+  <path d="M0 620 C180 560 330 650 520 600 C740 540 930 655 1160 590 C1330 540 1470 548 1600 570 L1600 1000 L0 1000 Z" fill="#fff8df"/>
+  <path d="M1160 1000 C980 850 875 745 810 625 C930 705 1070 770 1260 830 C1390 875 1510 925 1600 1000 Z" fill="url(#road)"/>
+  <path d="M1218 1000 C1055 864 950 760 895 672" stroke="#ffe66d" stroke-width="18" stroke-linecap="round" stroke-dasharray="72 52" fill="none"/>
+  <path d="M0 760 C230 685 365 790 620 735 C850 684 1060 722 1600 650 L1600 1000 L0 1000 Z" fill="#34d399" opacity="0.62"/>
+  <path d="M0 820 C230 770 410 835 650 805 C950 765 1230 800 1600 735 L1600 1000 L0 1000 Z" fill="#15803d" opacity="0.55"/>
+  <g fill="#ffffff" opacity="0.72">
+    <path d="M260 270 C290 248 330 250 352 276 C318 262 286 262 260 270Z"/>
+    <path d="M1180 275 C1212 250 1254 254 1276 282 C1244 268 1210 268 1180 275Z"/>
+    <path d="M1320 345 C1348 325 1386 328 1408 354 C1378 342 1348 340 1320 345Z"/>
+  </g>
+</svg>

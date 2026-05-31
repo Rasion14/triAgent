@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" role="img" aria-label="Forest river travel background">
+  <defs>
+    <linearGradient id="mist" x1="0" x2="0" y1="0" y2="1">
+      <stop offset="0" stop-color="#d9f99d"/>
+      <stop offset="0.42" stop-color="#86efac"/>
+      <stop offset="1" stop-color="#0f766e"/>
+    </linearGradient>
+    <linearGradient id="river" x1="0" x2="1" y1="0" y2="1">
+      <stop offset="0" stop-color="#e0f2fe"/>
+      <stop offset="0.45" stop-color="#38bdf8"/>
+      <stop offset="1" stop-color="#2563eb"/>
+    </linearGradient>
+  </defs>
+  <rect width="1600" height="1000" fill="url(#mist)"/>
+  <path d="M0 520 C180 455 320 545 510 500 C760 440 895 525 1070 490 C1290 445 1430 460 1600 430 L1600 1000 L0 1000 Z" fill="#14532d" opacity="0.62"/>
+  <path d="M0 610 C210 530 345 650 560 585 C830 505 1020 610 1260 560 C1415 528 1515 545 1600 565 L1600 1000 L0 1000 Z" fill="#166534" opacity="0.85"/>
+  <path d="M665 1000 C735 900 745 805 704 735 C675 687 620 655 595 600 C685 670 820 706 875 805 C920 886 888 950 850 1000 Z" fill="url(#river)" opacity="0.9"/>
+  <path d="M0 760 C180 720 335 775 520 740 C815 685 1000 760 1230 718 C1375 692 1500 702 1600 720 L1600 1000 L0 1000 Z" fill="#052e16" opacity="0.55"/>
+  <g fill="#f0fdf4" opacity="0.5">
+    <ellipse cx="270" cy="270" rx="155" ry="32"/>
+    <ellipse cx="1060" cy="235" rx="225" ry="38"/>
+    <ellipse cx="1320" cy="340" rx="170" ry="30"/>
+  </g>
+  <g fill="#bbf7d0" opacity="0.8">
+    <path d="M185 650 L245 510 L305 650 Z"/>
+    <path d="M260 690 L335 500 L410 690 Z"/>
+    <path d="M1185 650 L1250 500 L1315 650 Z"/>
+    <path d="M1305 690 L1380 505 L1455 690 Z"/>
+  </g>
+</svg>

@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" role="img" aria-label="Night market travel background">
+  <defs>
+    <linearGradient id="night" x1="0" x2="0" y1="0" y2="1">
+      <stop offset="0" stop-color="#17153b"/>
+      <stop offset="0.55" stop-color="#3d2c8d"/>
+      <stop offset="1" stop-color="#ff7a59"/>
+    </linearGradient>
+    <radialGradient id="glowA" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#fef08a"/>
+      <stop offset="1" stop-color="#f97316" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowB" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#67e8f9"/>
+      <stop offset="1" stop-color="#2563eb" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1600" height="1000" fill="url(#night)"/>
+  <circle cx="280" cy="225" r="180" fill="url(#glowB)" opacity="0.82"/>
+  <circle cx="1225" cy="270" r="230" fill="url(#glowA)" opacity="0.9"/>
+  <path d="M0 675 L95 675 L95 470 L210 470 L210 625 L330 625 L330 410 L455 410 L455 660 L590 660 L590 500 L710 500 L710 680 L850 680 L850 430 L1000 430 L1000 642 L1140 642 L1140 500 L1275 500 L1275 675 L1410 675 L1410 455 L1535 455 L1535 675 L1600 675 L1600 1000 L0 1000 Z" fill="#111827" opacity="0.9"/>
+  <g fill="#fef3c7">
+    <rect x="120" y="510" width="22" height="32" rx="3"/>
+    <rect x="165" y="545" width="22" height="32" rx="3"/>
+    <rect x="370" y="460" width="24" height="34" rx="3"/>
+    <rect x="410" y="535" width="24" height="34" rx="3"/>
+    <rect x="888" y="486" width="26" height="36" rx="3"/>
+    <rect x="930" y="560" width="26" height="36" rx="3"/>
+    <rect x="1175" y="545" width="24" height="34" rx="3"/>
+    <rect x="1450" y="515" width="22" height="32" rx="3"/>
+  </g>
+  <path d="M0 760 C260 700 420 785 640 740 C900 690 1085 785 1320 740 C1440 716 1530 720 1600 735 L1600 1000 L0 1000 Z" fill="#f97316" opacity="0.34"/>
+  <path d="M0 825 C260 780 440 845 700 812 C980 777 1190 820 1600 765 L1600 1000 L0 1000 Z" fill="#0f172a" opacity="0.72"/>
+  <g opacity="0.88">
+    <circle cx="210" cy="735" r="10" fill="#fb7185"/>
+    <circle cx="320" cy="720" r="9" fill="#facc15"/>
+    <circle cx="455" cy="745" r="11" fill="#38bdf8"/>
+    <circle cx="1080" cy="725" r="10" fill="#34d399"/>
+    <circle cx="1220" cy="742" r="8" fill="#f472b6"/>
+    <circle cx="1365" cy="720" r="10" fill="#fef08a"/>
+  </g>
+</svg>

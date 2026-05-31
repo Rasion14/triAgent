@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" role="img" aria-label="Sunrise valley travel background">
+  <defs>
+    <linearGradient id="sky" x1="0" x2="0" y1="0" y2="1">
+      <stop offset="0" stop-color="#ff9f6e"/>
+      <stop offset="0.45" stop-color="#ffd6a5"/>
+      <stop offset="1" stop-color="#dff7ff"/>
+    </linearGradient>
+    <linearGradient id="mountainA" x1="0" x2="1" y1="0" y2="1">
+      <stop offset="0" stop-color="#1f7a65"/>
+      <stop offset="1" stop-color="#3bb273"/>
+    </linearGradient>
+    <linearGradient id="mountainB" x1="0" x2="1" y1="0" y2="1">
+      <stop offset="0" stop-color="#1d4f8f"/>
+      <stop offset="1" stop-color="#5bbcff"/>
+    </linearGradient>
+    <radialGradient id="sun" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#fff7ad"/>
+      <stop offset="0.55" stop-color="#ffd166"/>
+      <stop offset="1" stop-color="#ff8a5b" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1600" height="1000" fill="url(#sky)"/>
+  <circle cx="1160" cy="245" r="190" fill="url(#sun)"/>
+  <path d="M0 600 L220 380 L420 570 L620 310 L820 590 L1040 350 L1290 590 L1600 330 L1600 1000 L0 1000 Z" fill="url(#mountainB)" opacity="0.72"/>
+  <path d="M0 690 L170 505 L360 645 L520 430 L710 662 L940 455 L1140 660 L1370 510 L1600 665 L1600 1000 L0 1000 Z" fill="url(#mountainA)"/>
+  <path d="M0 785 C240 710 390 820 620 760 C860 690 1040 790 1280 725 C1430 680 1535 694 1600 720 L1600 1000 L0 1000 Z" fill="#f8faf3" opacity="0.9"/>
+  <path d="M745 1000 C790 910 807 840 790 780 C760 680 655 650 620 570 C700 650 850 680 890 780 C925 870 880 940 845 1000 Z" fill="#4fb286" opacity="0.72"/>
+  <path d="M0 895 C220 840 390 880 620 845 C860 807 1110 842 1600 785 L1600 1000 L0 1000 Z" fill="#0f8a61" opacity="0.48"/>
+  <g fill="#fff" opacity="0.55">
+    <circle cx="230" cy="180" r="5"/>
+    <circle cx="305" cy="155" r="3"/>
+    <circle cx="1280" cy="150" r="4"/>
+    <circle cx="1350" cy="195" r="3"/>
+  </g>
+</svg>
