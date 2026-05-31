@@ -37,8 +37,8 @@ async def plan_trip(request: TripRequest, http_request: Request):
         print(f"   天数: {request.travel_days}")
         print(f"{'='*60}\n")
 
-        # 获取Agent实例
-        print("🔄 获取多智能体系统实例...")
+        # 获取LangGraph规划工作流实例
+        print("🔄 获取LangGraph规划工作流实例...")
         agent = get_trip_planner_agent()
 
         # 生成旅行计划
@@ -98,7 +98,8 @@ async def health_check():
         return {
             "status": "healthy",
             "service": "trip-planner",
-            "planner_agent_name": agent.planner_agent.name,
+            "planner_backend": "langgraph",
+            "planner_agent_name": agent.planner_agent_name,
         }
     except Exception as e:
         raise HTTPException(

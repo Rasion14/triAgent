@@ -1,13 +1,13 @@
-# HelloAgents 智能旅行助手
+# LangGraph 智能旅行助手
 
-这是一个基于 HelloAgents、FastAPI、Vue 3 和高德地图服务构建的智能旅行规划项目。用户在首页输入目的城市、日期、交通方式、住宿偏好和旅行偏好后，系统会自动获取景点、天气、酒店等上下文数据，并生成可展示、可编辑、可导出的多日旅行计划。
+这是一个基于 LangChain、LangGraph、FastAPI、Vue 3 和高德地图服务构建的智能旅行规划项目。用户在首页输入目的城市、日期、交通方式、住宿偏好和旅行偏好后，系统会自动获取景点、天气、酒店等上下文数据，并生成可展示、可编辑、可导出的多日旅行计划。
 
 ## 功能特性
 
-- AI 行程生成：使用现有的agent开发框架生成结构化旅行计划。
+- AI 行程生成：后端使用 LangGraph 编排“准备上下文 -> LLM生成 -> 解析归一化”的规划工作流。
 - 城市校验：提交前调用高德行政区划接口校验城市名，避免错别字城市继续进入规划流程。
 - 可取消生成：生成过程中可点击“取消生成”，前端会中断当前请求并允许用户立即修改城市后重新提交。
-- 地图与 POI：后端优先使用高德 REST 接口获取 POI、天气、路线和地理编码，MCP 只作为必要兜底。
+- 地图与 POI：后端使用高德 REST 接口获取 POI、天气、路线、地理编码和 POI 详情，减少额外进程连接开销。
 - 数据兜底：景点、酒店、餐饮、预算等字段会在后端做归一化和补全，减少前端空数据。
 - 动态前端：首页和结果页使用轮换旅行背景图、玻璃质感表单、预算进度、酒店与餐饮卡片、精选景点视觉区。
 - 导出能力：结果页支持导出图片和 PDF。
@@ -18,8 +18,8 @@
 
 - Python 3.10+
 - FastAPI
-- HelloAgents
-- 高德地图 REST API 与 amap-mcp-server
+- LangChain / LangGraph
+- 高德地图 REST API
 - Pydantic / pydantic-settings
 
 前端：
@@ -71,8 +71,6 @@ LLM_MODEL_ID=gpt-4o-mini
 UNSPLASH_ACCESS_KEY=
 UNSPLASH_SECRET_KEY=
 
-# 默认关闭 POI 的 MCP 兜底，减少频繁连接/断开
-AMAP_POI_ENABLE_MCP_FALLBACK=false
 ```
 
 前端在 `frontend/.env` 中配置：
@@ -91,8 +89,7 @@ VITE_AMAP_SECURITY_CODE=
 
 ```bash
 cd backend
-python -m venv venv
-venv\Scripts\activate
+conda activate backend
 pip install -r requirements.txt
 python run.py
 ```
@@ -147,6 +144,5 @@ cd frontend
 npx vue-tsc --noEmit
 npx vite build
 ```
-
 
 

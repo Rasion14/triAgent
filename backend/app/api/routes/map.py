@@ -174,13 +174,13 @@ async def plan_route(request: RouteRequest):
 async def health_check():
     """健康检查"""
     try:
-        # 检查服务是否可用
-        service = get_amap_service()
+        # 初始化服务以确认配置与对象创建正常
+        get_amap_service()
         
         return {
             "status": "healthy",
             "service": "map-service",
-            "mcp_tools_count": service.get_mcp_tools_count()
+            "provider": "amap-rest",
         }
     except Exception as e:
         raise HTTPException(

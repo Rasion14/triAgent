@@ -2,57 +2,20 @@
 
 from __future__ import annotations
 
-import ast
-import json
 import re
-from threading import Lock
 from typing import Any, Dict, List, Optional, Tuple
 
 import requests
-from hello_agents.tools import MCPTool
 
 from ..config import get_settings
 from ..models.schemas import Location, POIInfo, WeatherInfo
 from .cache_utils import TTLCache
-
-# 全局MCP工具实例
-_amap_mcp_tool: Optional[MCPTool] = None
-_amap_mcp_lock = Lock()
-
-
-def get_amap_mcp_tool() -> MCPTool:
-    """获取高德地图MCP工具实例(单例模式)."""
-    global _amap_mcp_tool
-
-    if _amap_mcp_tool is None:
-        with _amap_mcp_lock:
-            if _amap_mcp_tool is not None:
-                return _amap_mcp_tool
-
-            settings = get_settings()
-
-            if not settings.amap_api_key:
-                raise ValueError("高德地图API Key未配置,请在.env文件中设置AMAP_API_KEY")
-
-            _amap_mcp_tool = MCPTool(
-                name="amap",
-                description="高德地图服务,支持POI搜索、路线规划、天气查询等功能",
-                server_command=["uvx", "amap-mcp-server"],
-                env={"AMAP_MAPS_API_KEY": settings.amap_api_key},
-                auto_expand=True,
-            )
-
-            print("✅ 高德地图MCP工具初始化成功")
-            print(f"   工具数量: {len(_amap_mcp_tool._available_tools)}")
-
-    return _amap_mcp_tool
 
 
 class AmapService:
     """高德地图服务封装类."""
 
     def __init__(self):
-        self.mcp_tool: Optional[MCPTool] = None
         self._settings = get_settings()
         self._session = requests.Session()
         self._rest_base_url = "https://restapi.amap.com"
@@ -65,116 +28,6 @@ class AmapService:
         self.poi_detail_cache = TTLCache(ttl_seconds=1800, max_items=1024)
         self.city_code_cache = TTLCache(ttl_seconds=86400, max_items=512)
         self.city_validation_cache = TTLCache(ttl_seconds=86400, max_items=512)
-        self._mcp_run_lock = Lock()
-
-    def _run_tool(self, tool_name: str, arguments: Dict[str, Any]) -> str:
-        """调用MCP工具."""
-        if self.mcp_tool is None:
-            self.mcp_tool = get_amap_mcp_tool()
-        with self._mcp_run_lock:
-            return self.mcp_tool.run(
-                {
-                    "action": "call_tool",
-                    "tool_name": tool_name,
-                    "arguments": arguments,
-                }
-            )
-
-    def get_mcp_tools_count(self) -> int:
-        """返回MCP工具数量，避免健康检查强制初始化MCP."""
-        if self.mcp_tool is None:
-            return 0
-        return len(self.mcp_tool._available_tools)
-
-    def _extract_payload(self, result_text: str) -> Any:
-        """
-        尽可能从MCP返回文本中提取结构化数据.
-
-        兼容场景:
-        1. 纯JSON文本
-        2. 包含前缀文本(如“工具xxx执行结果:”)
-        3. 代码块JSON
-        4. Python字面量风格字符串
-        """
-        text = self._normalize_mcp_output(result_text)
-        if not text:
-            return None
-
-        block_match = re.search(r"```(?:json)?\s*([\s\S]*?)```", text)
-        if block_match:
-            text = block_match.group(1).strip()
-
-        for parser in (json.loads, ast.literal_eval):
-            try:
-                return parser(text)
-            except Exception:
-                pass
-
-        fragment = self._extract_first_json_fragment(text)
-        if fragment:
-            for parser in (json.loads, ast.literal_eval):
-                try:
-                    return parser(fragment)
-                except Exception:
-                    pass
-
-        return {"raw": result_text}
-
-    def _normalize_mcp_output(self, result_text: str) -> str:
-        """
-        标准化MCP文本结果.
-
-        常见格式示例:
-        - 工具 'maps_text_search' 执行结果: {...}
-        - [TextContent(type='text', text='{...}', ...)]
-        """
-        text = (result_text or "").strip()
-        if not text:
-            return ""
-
-        # 去掉“工具 xxx 执行结果:”前缀
-        if "执行结果:" in text:
-            text = text.split("执行结果:", 1)[1].strip()
-
-        # 提取 TextContent(... text='...') 中的 text 字段
-        if "TextContent(" in text and "text=" in text:
-            literals = re.findall(r"text=(\"(?:\\.|[^\"])*\"|'(?:\\.|[^'])*')", text, flags=re.S)
-            if literals:
-                extracted_parts: List[str] = []
-                for literal in literals:
-                    try:
-                        extracted_parts.append(ast.literal_eval(literal))
-                    except Exception:
-                        pass
-                if extracted_parts:
-                    text = "\n".join(extracted_parts).strip()
-
-        return text
-
-    def _extract_first_json_fragment(self, text: str) -> Optional[str]:
-        """从文本中提取第一个平衡的JSON对象/数组片段."""
-        stack: List[str] = []
-        start: Optional[int] = None
-
-        for idx, ch in enumerate(text):
-            if ch in "{[":
-                if start is None:
-                    start = idx
-                stack.append(ch)
-                continue
-
-            if ch in "}]":
-                if not stack:
-                    continue
-                left = stack.pop()
-                if (left == "{" and ch != "}") or (left == "[" and ch != "]"):
-                    stack.clear()
-                    start = None
-                    continue
-                if not stack and start is not None:
-                    return text[start : idx + 1]
-
-        return None
 
     def _parse_location(self, raw_location: Any) -> Optional[Location]:
         """兼容多种经纬度格式."""
@@ -568,50 +421,6 @@ class AmapService:
             print(f"[WARN] REST POI请求异常: city={city}, keywords={keywords}, error={str(e)}")
             return []
 
-    def _search_poi_via_mcp(self, keywords: str, city: str, citylimit: bool) -> List[POIInfo]:
-        """使用MCP搜索POI，作为REST失败后的兜底."""
-        try:
-            result_text = self._run_tool(
-                "maps_text_search",
-                {
-                    "keywords": keywords,
-                    "city": city,
-                    "citylimit": str(citylimit).lower(),
-                },
-            )
-            payload = self._extract_payload(result_text)
-            candidates = self._extract_poi_candidates(payload)
-
-            pois: List[POIInfo] = []
-            for idx, item in enumerate(candidates):
-                location = self._parse_location(item.get("location"))
-                if location is None:
-                    continue
-
-                name = self._normalize_text(item.get("name"))
-                if not name:
-                    continue
-
-                address = (
-                    self._normalize_text(item.get("address"))
-                    or f"{self._normalize_text(item.get('pname'))}{self._normalize_text(item.get('cityname'))}{self._normalize_text(item.get('adname'))}"
-                )
-
-                pois.append(
-                    POIInfo(
-                        id=self._normalize_text(item.get("id")) or f"{city}-{keywords}-{idx}",
-                        name=name,
-                        type=self._normalize_text(item.get("type")) or "景点",
-                        address=address,
-                        location=location,
-                        tel=self._normalize_text(item.get("tel")) or None,
-                    )
-                )
-            return pois
-        except Exception as e:
-            print(f"❌ MCP POI搜索失败: {str(e)}")
-            return []
-
     def search_poi(
         self,
         keywords: str,
@@ -620,10 +429,7 @@ class AmapService:
         allow_mcp_fallback: Optional[bool] = None,
     ) -> List[POIInfo]:
         """搜索POI."""
-        if allow_mcp_fallback is None:
-            allow_mcp_fallback = bool(getattr(self._settings, "amap_poi_enable_mcp_fallback", False))
-
-        cache_key = f"{city}|{keywords}|{citylimit}|mcp={allow_mcp_fallback}"
+        cache_key = f"{city}|{keywords}|{citylimit}|rest"
         cached = self.poi_cache.get(cache_key)
         if cached is not None:
             return cached
@@ -640,13 +446,8 @@ class AmapService:
             if pois:
                 print(f"[INFO] REST POI结果为空，使用内置城市景点兜底: city={city}, keywords={keywords}, count={len(pois)}")
 
-        if not allow_mcp_fallback:
-            self.poi_cache.set(cache_key, pois)
-            return pois
-
         if not pois:
-            print(f"[WARN] REST POI结果为空，尝试MCP兜底: city={city}, keywords={keywords}")
-            pois = self._search_poi_via_mcp(keywords, city, citylimit)
+            print(f"[WARN] REST POI结果为空: city={city}, keywords={keywords}")
 
         self.poi_cache.set(cache_key, pois)
         return pois
@@ -759,47 +560,6 @@ class AmapService:
         except Exception:
             return []
 
-    def _get_weather_via_mcp(self, city: str) -> List[WeatherInfo]:
-        """使用MCP查询天气，作为REST失败后的兜底."""
-        try:
-            result_text = self._run_tool("maps_weather", {"city": city})
-            payload = self._extract_payload(result_text)
-            candidates = self._extract_weather_candidates(payload)
-
-            weather_list: List[WeatherInfo] = []
-            for item in candidates:
-                report_time = str(item.get("reporttime") or "")
-                date = str(item.get("date") or (report_time.split(" ")[0] if report_time else ""))
-
-                day_weather = (
-                    item.get("dayweather")
-                    or item.get("day_weather")
-                    or item.get("weather")
-                    or item.get("text")
-                    or ""
-                )
-                night_weather = item.get("nightweather") or item.get("night_weather") or day_weather
-                day_temp = item.get("daytemp") or item.get("day_temp") or item.get("temperature") or 0
-                night_temp = item.get("nighttemp") or item.get("night_temp") or day_temp
-                wind_direction = item.get("daywind") or item.get("winddirection") or item.get("wind_direction") or ""
-                wind_power = item.get("daypower") or item.get("windpower") or item.get("wind_power") or ""
-
-                weather_list.append(
-                    WeatherInfo(
-                        date=date,
-                        day_weather=str(day_weather),
-                        night_weather=str(night_weather),
-                        day_temp=day_temp,
-                        night_temp=night_temp,
-                        wind_direction=str(wind_direction),
-                        wind_power=str(wind_power),
-                    )
-                )
-            return weather_list
-        except Exception as e:
-            print(f"❌ MCP天气查询失败: {str(e)}")
-            return []
-
     def get_weather(self, city: str) -> List[WeatherInfo]:
         """查询天气."""
         cached = self.weather_cache.get(city)
@@ -808,8 +568,7 @@ class AmapService:
 
         weather_list = self._get_weather_via_rest(city)
         if not weather_list:
-            print(f"[WARN] REST天气结果为空，尝试MCP兜底: city={city}")
-            weather_list = self._get_weather_via_mcp(city)
+            print(f"[WARN] REST天气结果为空: city={city}")
 
         self.weather_cache.set(city, weather_list)
         return weather_list
@@ -832,25 +591,42 @@ class AmapService:
             return cached
 
         try:
-            tool_map = {
-                "walking": "maps_direction_walking_by_address",
-                "driving": "maps_direction_driving_by_address",
-                "transit": "maps_direction_transit_integrated_by_address",
+            origin = self.geocode(origin_address, origin_city)
+            destination = self.geocode(destination_address, destination_city)
+            if origin is None or destination is None:
+                print(f"[WARN] 路线规划失败，起点或终点无法地理编码: {origin_address} -> {destination_address}")
+                return None
+
+            endpoint_map = {
+                "walking": "/v3/direction/walking",
+                "driving": "/v3/direction/driving",
+                "transit": "/v3/direction/transit/integrated",
             }
-            tool_name = tool_map.get(route_type, "maps_direction_walking_by_address")
-
-            arguments: Dict[str, Any] = {
-                "origin_address": origin_address,
-                "destination_address": destination_address,
+            normalized_route_type = route_type if route_type in endpoint_map else "walking"
+            params: Dict[str, Any] = {
+                "key": self._settings.amap_api_key,
+                "origin": f"{origin.longitude},{origin.latitude}",
+                "destination": f"{destination.longitude},{destination.latitude}",
+                "output": "json",
             }
+            if normalized_route_type == "transit":
+                city_name = origin_city or destination_city or ""
+                params["city"] = self._resolve_city_code(city_name) or city_name
+                params["cityd"] = self._resolve_city_code(destination_city or city_name) or (destination_city or city_name)
 
-            if origin_city:
-                arguments["origin_city"] = origin_city
-            if destination_city:
-                arguments["destination_city"] = destination_city
-
-            result_text = self._run_tool(tool_name, arguments)
-            payload = self._extract_payload(result_text)
+            response = self._session.get(
+                f"{self._rest_base_url}{endpoint_map[normalized_route_type]}",
+                params=params,
+                timeout=8,
+            )
+            response.raise_for_status()
+            payload = response.json()
+            if str(payload.get("status", "1")) == "0":
+                print(
+                    "[WARN] REST路线规划接口返回失败: "
+                    f"info={payload.get('info')}, infocode={payload.get('infocode')}"
+                )
+                return None
 
             distance: float = 0.0
             duration: int = 0
@@ -859,7 +635,7 @@ class AmapService:
             if isinstance(payload, dict):
                 route = payload.get("route")
                 if isinstance(route, dict):
-                    paths = route.get("paths")
+                    paths = route.get("paths") or route.get("transits")
                     if isinstance(paths, list) and paths:
                         first_path = paths[0] if isinstance(paths[0], dict) else {}
                         distance = float(first_path.get("distance") or 0)
@@ -876,7 +652,7 @@ class AmapService:
             result = {
                 "distance": distance,
                 "duration": duration,
-                "route_type": route_type,
+                "route_type": normalized_route_type,
                 "description": description,
             }
             self.route_cache.set(cache_key, result)
@@ -894,12 +670,27 @@ class AmapService:
             return cached
 
         try:
-            arguments = {"address": address}
+            params: Dict[str, Any] = {
+                "key": self._settings.amap_api_key,
+                "address": address,
+                "output": "json",
+            }
             if city:
-                arguments["city"] = city
+                params["city"] = self._resolve_city_code(city) or city
 
-            result_text = self._run_tool("maps_geo", arguments)
-            payload = self._extract_payload(result_text)
+            response = self._session.get(
+                f"{self._rest_base_url}/v3/geocode/geo",
+                params=params,
+                timeout=8,
+            )
+            response.raise_for_status()
+            payload = response.json()
+            if str(payload.get("status", "1")) == "0":
+                print(
+                    "[WARN] REST地理编码接口返回失败: "
+                    f"address={address}, info={payload.get('info')}, infocode={payload.get('infocode')}"
+                )
+                return None
 
             location: Optional[Location] = None
             if isinstance(payload, dict):
@@ -926,14 +717,30 @@ class AmapService:
             return cached
 
         try:
-            result_text = self._run_tool("maps_search_detail", {"id": poi_id})
-            payload = self._extract_payload(result_text)
+            response = self._session.get(
+                f"{self._rest_base_url}/v3/place/detail",
+                params={
+                    "key": self._settings.amap_api_key,
+                    "id": poi_id,
+                    "extensions": "all",
+                    "output": "json",
+                },
+                timeout=8,
+            )
+            response.raise_for_status()
+            payload = response.json()
+            if str(payload.get("status", "1")) == "0":
+                print(
+                    "[WARN] REST POI详情接口返回失败: "
+                    f"poi_id={poi_id}, info={payload.get('info')}, infocode={payload.get('infocode')}"
+                )
+                return {}
 
-            detail: Dict[str, Any]
-            if isinstance(payload, dict):
-                detail = payload
+            pois = payload.get("pois") if isinstance(payload, dict) else None
+            if isinstance(pois, list) and pois:
+                detail = pois[0] if isinstance(pois[0], dict) else {}
             else:
-                detail = {"raw": result_text}
+                detail = payload if isinstance(payload, dict) else {}
 
             self.poi_detail_cache.set(poi_id, detail)
             return detail
